@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>PlantAI - Plant Disease Detector</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #e8f5e9, #f1f8e9);
+            color: #173b20;
+        }
+
+        header {
+            background: #176b35;
+            color: white;
+            padding: 18px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+        }
+
+        .logo {
+            font-size: 25px;
+            font-weight: bold;
+        }
+
+        .logo span {
+            color: #9cff9c;
+        }
+
+        header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 35px auto;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .hero h1 {
+            font-size: 40px;
+            color: #145c2d;
+            margin-bottom: 10px;
+        }
+
+        .hero p {
+            color: #55745d;
+            font-size: 17px;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 18px;
+            padding: 25px;
+            box-shadow: 0 8px 30px rgba(26, 90, 42, 0.12);
+        }
+
+        .card h2 {
+            margin-bottom: 20px;
+            color: #176b35;
+        }
+
+        /* Upload */
+
+        .upload-box {
+            border: 2px dashed #49a765;
+            border-radius: 15px;
+            min-height: 300px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            cursor: pointer;
+            background: #f7fff8;
+            overflow: hidden;
+            transition: 0.3s;
+        }
+
+        .upload-box:hover {
+            background: #effaf1;
+            border-color: #176b35;
+        }
+
+        .upload-content {
+            padding: 30px;
+        }
+
+        .upload-icon {
+            font-size: 55px;
+            margin-bottom: 15px;
+        }
+
+        .upload-content h3 {
+            margin-bottom: 8px;
+        }
+
+        .upload-content p {
+            color: #718277;
+            margin-bottom: 18px;
+        }
+
+        #imageInput {
+            display: none;
+        }
+
+        .browse-btn {
+            display: inline-block;
+            padding: 12px 25px;
+            background: #176b35;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        #preview {
+            max-width: 100%;
+            max-height: 300px;
+            display: none;
+            border-radius: 12px;
+        }
+
+        .detect-btn {
+            width: 100%;
+            border: none;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 10px;
+            background: #22a447;
+            color: white;
+            font-size: 17px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .detect-btn:hover {
+            background: #176b35;
+            transform: translateY(-2px);
+        }
+
+        .detect-btn:disabled {
+            background: #9eb5a4;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Result */
+
+        .result {
+            margin-top: 20px;
+            display: none;
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .disease-name {
+            font-size: 23px;
+            font-weight: bold;
+            color: #c0392b;
+        }
+
+        .healthy {
+            color: #199447;
+        }
+
+        .confidence {
+            background: #e7f8eb;
+            color: #176b35;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .progress {
+            width: 100%;
+            height: 10px;
+            background: #e3e9e4;
+            border-radius: 20px;
+            overflow: hidden;
+            margin: 10px 0 20px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: #22a447;
+            width: 0%;
+            transition: width 1s;
+        }
+
+        .info-box {
+            background: #f4faf5;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+        }
+
+        .info-box strong {
+            display: block;
+            margin-bottom: 6px;
+            color: #176b35;
+        }
+
+        /* AI Chat */
+
+        .ai-box {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ai-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .ai-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: #176b35;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+
+        .chat-area {
+            flex: 1;
+            min-height: 330px;
+            max-height: 400px;
+            overflow-y: auto;
+            background: #f5faf6;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+        }
+
+        .message {
+            padding: 11px 14px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            max-width: 85%;
+            line-height: 1.5;
+            font-size: 14px;
+        }
+
+        .bot {
+            background: #dff3e3;
+            color: #204c2b;
+        }
+
+        .user {
+            background: #176b35;
+            color: white;
+            margin-left: auto;
+        }
+
+        .chat-input {
+            display: flex;
+            gap: 8px;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 13px;
+            border: 1px solid #c8d8cb;
+            border-radius: 9px;
+            outline: none;
+            font-size: 14px;
+        }
+
+        .chat-input input:focus {
+            border-color: #176b35;
+        }
+
+        .send-btn {
+            border: none;
+            padding: 0 18px;
+            border-radius: 9px;
+            background: #176b35;
+            color: white;
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        .quick-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            margin-bottom: 12px;
+        }
+
+        .quick-buttons button {
+            border: 1px solid #b9d8bf;
+            background: white;
+            color: #176b35;
+            padding: 7px 10px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .quick-buttons button:hover {
+            background: #e9f6eb;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #67806c;
+            font-size: 13px;
+        }
+
+        /* Loading */
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 15px;
+            color: #176b35;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 25px;
+            height: 25px;
+            border: 3px solid #d4ead8;
+            border-top-color: #176b35;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @media (max-width: 800px) {
+            header {
+                padding: 15px 5%;
+            }
+
+            header p {
+                display: none;
+            }
+
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .hero h1 {
+                font-size: 30px;
+            }
+
+            .container {
+                width: 94%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">🌱 Plant<span>AI</span></div>
+    <p>Smart Plant Disease Detection</p>
+</header>
+
+<div class="container">
+
+    <section class="hero">
+        <h1>🌿 Plant Disease Detector</h1>
+        <p>Upload a plant leaf image and get an instant AI-style diagnosis.</p>
+    </section>
+
+    <div class="main-grid">
+
+        <!-- LEFT SIDE -->
+        <div class="card">
+
+            <h2>🔍 Detect Plant Disease</h2>
+
+            <div class="upload-box" id="uploadBox">
+
+                <div class="upload-content" id="uploadContent">
+
+                    <div class="upload-icon">📷</div>
+
+                    <h3>Upload a leaf image</h3>
+
+                    <p>JPG, JPEG or PNG</p>
+
+                    <label for="imageInput" class="browse-btn">
+                        Choose Image
+                    </label>
+
+                </div>
+
+                <img id="preview" alt="Plant Preview">
+
+            </div>
+
+            <input type="file" id="imageInput" accept="image/*">
+
+            <button class="detect-btn" id="detectBtn" disabled>
+                🔬 Analyze Plant
+            </button>
+
+            <div class="loading" id="loading">
+                <span class="spinner"></span>
+                AI is analyzing the plant...
+            </div>
+
+            <!-- Result -->
+            <div class="result" id="result">
+
+                <div class="result-header">
+
+                    <div>
+                        <small>Detected condition</small>
+                        <div class="disease-name" id="diseaseName">
+                            -
+                        </div>
+                    </div>
+
+                    <div class="confidence" id="confidence">
+                        0%
+                    </div>
+
+                </div>
+
+                <div class="progress">
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+
+                <div class="info-box">
+                    <strong>🩺 Symptoms</strong>
+                    <span id="symptoms">-</span>
+                </div>
+
+                <div class="info-box">
+                    <strong>💊 Recommended Treatment</strong>
+                    <span id="treatment">-</span>
+                </div>
+
+                <div class="info-box">
+                    <strong>🌱 Prevention</strong>
+                    <span id="prevention">-</span>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- RIGHT SIDE AI -->
+        <div class="card ai-box">
+
+            <div class="ai-title">
+                <div class="ai-icon">🤖</div>
+
+                <div>
+                    <h2 style="margin-bottom: 3px;">PlantAI Assistant</h2>
+                    <small>Ask me about plant diseases</small>
+                </div>
+            </div>
+
+            <br>
+
+            <div class="quick-buttons">
+
+                <button onclick="quickQuestion('How can I prevent plant diseases?')">
+                    Prevention
+                </button>
+
+                <button onclick="quickQuestion('Why are my leaves turning yellow?')">
+                    Yellow leaves
+                </button>
+
+                <button onclick="quickQuestion('How often should I water my plant?')">
+                    Watering
+                </button>
+
+                <button onclick="quickQuestion('What causes fungal diseases?')">
+                    Fungal disease
+                </button>
+
+            </div>
+
+            <div class="chat-area" id="chatArea">
+
+                <div class="message bot">
+                    👋 Hello! I'm PlantAI. Upload a leaf image for analysis, or ask me a question about your plant.
+                </div>
+
+            </div>
+
+            <div class="chat-input">
+
+                <input
+                    type="text"
+                    id="chatInput"
+                    placeholder="Ask PlantAI something..."
+                >
+
+                <button class="send-btn" onclick="sendMessage()">
+                    ➤
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<footer>
+    © 2026 PlantAI • Plant health assistant
+</footer>
+
+
+<script>
+
+    // =====================================
+    // IMAGE UPLOAD
+    // =====================================
+
+    const imageInput = document.getElementById("imageInput");
+    const preview = document.getElementById("preview");
+    const uploadContent = document.getElementById("uploadContent");
+    const detectBtn = document.getElementById("detectBtn");
+
+    imageInput.addEventListener("change", function () {
+
+        const file = this.files[0];
+
+        if (!file) return;
+
+        if (!file.type.startsWith("image/")) {
+            alert("Please select an image.");
+            return;
+        }
+
+        const reader = new FileReader();
+
+        reader.onload = function (event) {
+
+            preview.src = event.target.result;
+
+            preview.style.display = "block";
+            uploadContent.style.display = "none";
+
+            detectBtn.disabled = false;
+
+        };
+
+        reader.readAsDataURL(file);
+
+    });
+
+
+    // =====================================
+    // DISEASE DATABASE
+    // =====================================
+
+    const diseases = [
+
+        {
+            name: "Leaf Spot Disease",
+            confidence: 92,
+            symptoms:
+                "Small brown or black spots may appear on the leaves. Spots can gradually become larger.",
+            treatment:
+                "Remove infected leaves. Improve air circulation and avoid watering the leaves directly. Use an appropriate fungicide if the infection is severe.",
+            prevention:
+                "Keep plants properly spaced, remove fallen leaves and keep foliage dry."
+        },
+
+        {
+            name: "Powdery Mildew",
+            confidence: 95,
+            symptoms:
+                "White or gray powder-like growth appears on the surface of leaves and stems.",
+            treatment:
+                "Remove heavily infected leaves and improve ventilation. A suitable fungicide can help control the infection.",
+            prevention:
+                "Provide good air circulation, avoid overcrowding and water plants near the soil."
+        },
+
+        {
+            name: "Bacterial Blight",
+            confidence: 89,
+            symptoms:
+                "Water-soaked spots, yellowing and dark lesions may appear on leaves.",
+            treatment:
+                "Remove infected plant material and avoid overhead watering. Disinfect gardening tools.",
+            prevention:
+                "Use clean tools, healthy planting material and avoid excessive moisture."
+        },
+
+        {
+            name: "Rust Disease",
+            confidence: 91,
+            symptoms:
+                "Orange, yellow or reddish powder-like spots can develop underneath leaves.",
+            treatment:
+                "Remove infected leaves and improve air circulation. Apply a suitable fungicide when necessary.",
+            prevention:
+                "Avoid prolonged leaf wetness and maintain adequate spacing between plants."
+        },
+
+        {
+            name: "Healthy Plant",
+            confidence: 97,
+            symptoms:
+                "The plant appears generally healthy with no obvious disease symptoms detected.",
+            treatment:
+                "Continue normal watering, sunlight and nutrition. Monitor the plant regularly.",
+            prevention:
+                "Maintain good soil drainage, sunlight, air circulation and regular inspection."
+        }
+
+    ];
+
+
+    // =====================================
+    // DETECT DISEASE
+    // =====================================
+
+    detectBtn.addEventListener("click", function () {
+
+        detectBtn.disabled = true;
+
+        document.getElementById("loading").style.display = "block";
+        document.getElementById("result").style.display = "none";
+
+        setTimeout(function () {
+
+            /*
+                DEMO AI
+
+                This randomly selects a result.
+
+                For REAL AI detection, replace this section
+                with a TensorFlow.js model or an API call.
+            */
+
+            const randomIndex =
+                Math.floor(Math.random() * diseases.length);
+
+            const disease = diseases[randomIndex];
+
+            showResult(disease);
+
+            detectBtn.disabled = false;
+
+            document.getElementById("loading").style.display = "none";
+
+        }, 2000);
+
+    });
+
+
+    function showResult(disease) {
+
+        const result = document.getElementById("result");
+
+        const diseaseName =
+            document.getElementById("diseaseName");
+
+        const confidence =
+            document.getElementById("confidence");
+
+        const progressBar =
+            document.getElementById("progressBar");
+
+        const symptoms =
+            document.getElementById("symptoms");
+
+        const treatment =
+            document.getElementById("treatment");
+
+        const prevention =
+            document.getElementById("prevention");
+
+
+        diseaseName.textContent = disease.name;
+
+        confidence.textContent =
+            disease.confidence + "% confidence";
+
+        symptoms.textContent =
+            disease.symptoms;
+
+        treatment.textContent =
+            disease.treatment;
+
+        prevention.textContent =
+            disease.prevention;
+
+        if (disease.name === "Healthy Plant") {
+            diseaseName.classList.add("healthy");
+        } else {
+            diseaseName.classList.remove("healthy");
+        }
+
+        result.style.display = "block";
+
+        setTimeout(function () {
+            progressBar.style.width =
+                disease.confidence + "%";
+        }, 100);
+
+    }
+
+
+    // =====================================
+    // AI CHAT
+    // =====================================
+
+    const chatInput =
+        document.getElementById("chatInput");
+
+    const chatArea =
+        document.getElementById("chatArea");
+
+
+    chatInput.addEventListener("keypress", function(event) {
+
+        if (event.key === "Enter") {
+            sendMessage();
+        }
+
+    });
+
+
+    function sendMessage() {
+
+        const message =
+            chatInput.value.trim();
+
+        if (message === "") return;
+
+        addMessage(message, "user");
+
+        chatInput.value = "";
+
+        setTimeout(function () {
+
+            const response =
+                getAIResponse(message);
+
+            addMessage(response, "bot");
+
+        }, 700);
+
+    }
+
+
+    function quickQuestion(question) {
+
+        chatInput.value = question;
+
+        sendMessage();
+
+    }
+
+
+    function addMessage(text, type) {
+
+        const div =
+            document.createElement("div");
+
+        div.className =
+            "message " + type;
+
+        div.textContent = text;
+
+        chatArea.appendChild(div);
+
+        chatArea.scrollTop =
+            chatArea.scrollHeight;
+
+    }
+
+
+    // =====================================
+    // SIMPLE AI RESPONSE ENGINE
+    // =====================================
+
+    function getAIResponse(message) {
+
+        const text =
+            message.toLowerCase();
+
+
+        if (
+            text.includes("yellow") ||
+            text.includes("yellowing")
+        ) {
+
+            return "🌿 Yellow leaves can be caused by overwatering, underwatering, nutrient deficiencies, poor drainage or natural aging. Check the soil moisture first and make sure the pot has drainage.";
+
+        }
+
+
+        if (
+            text.includes("water") ||
+            text.includes("watering")
+        ) {
+
+            return "💧 Watering depends on the plant and environment. Generally, check the top layer of soil before watering. Avoid keeping the soil constantly waterlogged.";
+
+        }
+
+
+        if (
+            text.includes("fungus") ||
+            text.includes("fungal") ||
+            text.includes("mildew")
+        ) {
+
+            return "🍃 Fungal diseases often become worse in warm, humid conditions. Improve air circulation, avoid wetting leaves and remove badly infected leaves.";
+
+        }
+
+
+        if (
+            text.includes("prevent") ||
+            text.includes("prevention")
+        ) {
+
+            return "🛡️ To prevent plant diseases: use healthy plants, provide good air circulation, avoid overwatering, keep leaves dry when possible, remove infected material and clean your gardening tools.";
+
+        }
+
+
+        if (
+            text.includes("leaf spot") ||
+            text.includes("spots")
+        ) {
+
+            return "🔍 Leaf spots can have fungal or bacterial causes. Remove severely affected leaves, avoid overhead watering and improve airflow around the plant.";
+
+        }
+
+
+        if (
+            text.includes("healthy")
+        ) {
+
+            return "🌱 A healthy plant usually has strong growth, appropriately colored leaves and no widespread lesions, pests or abnormal wilting. Keep monitoring it regularly.";
+
+        }
+
+
+        if (
+            text.includes("disease") ||
+            text.includes("sick") ||
+            text.includes("problem")
+        ) {
+
+            return "🩺 Upload a clear photo of the affected leaf using the detector on the left. For a better diagnosis, take the photo in good lighting and include the affected area clearly.";
+
+        }
+
+
+        return "🤖 I can help with plant diseases, yellow leaves, fungal infections, watering, prevention and plant care. Try asking: 'Why are my leaves turning yellow?'";
+
+    }
+
+</script>
+
+</body>
+</html>
